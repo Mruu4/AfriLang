@@ -1,0 +1,5 @@
+customer Amina balance = 500000;
+deposit 100000 into Amina;
+send 50000 from Amina to Kato;
+withdraw 20000 from Amina;
+show balance Amina;

@@ -1,0 +1,2 @@
+customer Ali balance = 1000 + 500 * 2;
+show balance Ali;

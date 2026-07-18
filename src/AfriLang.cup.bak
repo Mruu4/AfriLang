@@ -1,0 +1,90 @@
+/*
+ * AfriLang.cup
+ * Grammar for the Mobile Money compiler frontend
+ */
+
+import java_cup.runtime.*;
+
+parser code {: 
+    public void report_error(String message, Object info) {
+        String location = "";
+        if (info instanceof Symbol) {
+            Symbol s = (Symbol) info;
+            location = " at line " + (s.left + 1) + ", column " + (s.right + 1);
+        }
+        System.err.println("Syntax error" + location + ": " + message);
+    }
+
+    public void syntax_error(Symbol cur_token) {
+        report_error("unexpected token", cur_token);
+    }
+
+    public void unrecovered_syntax_error(Symbol cur_token) {
+        report_error("unrecoverable syntax error", cur_token);
+    }
+:};
+
+terminal IF, ELSE;
+terminal CUSTOMER, DEPOSIT, INTO, SEND, FROM, TO, WITHDRAW, SHOW, BALANCE;
+terminal PLUS, MINUS, TIMES, DIVIDE;
+terminal GT, LT, GE, LE, EQ, NE, ASSIGN;
+terminal SEMI, LPAREN, RPAREN;
+terminal String STRING;
+terminal Double DECIMAL;
+terminal Integer INT;
+terminal String ID;
+
+non terminal program;
+non terminal statement_list, statement;
+non terminal expr;
+non terminal condition;
+
+precedence left PLUS, MINUS;
+precedence left TIMES, DIVIDE;
+precedence right UMINUS;
+
+start with program;
+
+program ::= statement_list;
+
+statement_list ::= statement_list statement
+                 | /* empty */
+                 ;
+
+statement ::= CUSTOMER ID:i BALANCE ASSIGN expr:e SEMI
+              {: System.out.println("customer declaration for " + i); :}
+            | DEPOSIT expr:e INTO ID:i SEMI
+              {: System.out.println("deposit into " + i); :}
+            | SEND expr:e1 FROM ID:i1 TO ID:i2 SEMI
+              {: System.out.println("send from " + i1 + " to " + i2); :}
+            | WITHDRAW expr:e FROM ID:i SEMI
+              {: System.out.println("withdraw from " + i); :}
+            | SHOW BALANCE ID:i SEMI
+              {: System.out.println("show balance for " + i); :}
+            | IF LPAREN condition:c RPAREN statement:s
+              {: System.out.println("if statement"); :}
+            | IF LPAREN condition:c RPAREN statement:s1 ELSE statement:s2
+              {: System.out.println("if-else statement"); :}
+            | error SEMI
+              {: System.err.println("Skipping erroneous statement"); :}
+            ;
+
+condition ::= expr:e1 GT expr:e2
+            | expr:e1 LT expr:e2
+            | expr:e1 GE expr:e2
+            | expr:e1 LE expr:e2
+            | expr:e1 EQ expr:e2
+            | expr:e1 NE expr:e2
+            ;
+
+expr ::= expr:e1 PLUS expr:e2
+        | expr:e1 MINUS expr:e2
+        | expr:e1 TIMES expr:e2
+        | expr:e1 DIVIDE expr:e2
+        | MINUS expr:e %prec UMINUS
+        | LPAREN expr:e RPAREN
+        | INT:i
+        | DECIMAL:d
+        | STRING:s
+        | ID:i
+        ;
